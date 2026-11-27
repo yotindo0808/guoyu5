@@ -3355,7 +3355,7 @@ async function doLogin(acct, pass) {
     const j = await apiCall({ action: "login", acct, auth }); if (!j.ok) throw j;
     const pkcs8 = await openPriv(j.priv, pass);
     const key = await crypto.subtle.importKey("pkcs8", pkcs8, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]);
-    TD.me = { acct, owner: false, auth, pub: j.pub, pkcs8, key, groups: j.groups || [], hasRecovery: !!j.hasRecovery };
+    TD.me = { acct, owner: false, auth, pub: j.pub, pkcs8, key, allGroups: j.groups || [], groups: (j.groups || []).filter(g => isMyGrade(g.name)), hasRecovery: !!j.hasRecovery };
     if (!TD.me.groups.some(g => g.code === TD.gsel)) TD.gsel = (TD.me.groups[0] || {}).code || "";
   }
   TD.rows = null; ssSet("tacct", acct); ssSet("tpass", pass); return true;
@@ -3650,6 +3650,11 @@ function tabTask(body) {
   };
   fetchConfig(g.code).then(cf => { tasks = (cf && cf.tasks) || []; msg.textContent = ""; drawCur(); drawAdd(); }).catch(e => { msg.textContent = apiErr(e); });
 }
+/* 組別名稱標明年級：五年級網站只列出、建立「五年級｜」開頭的組別（與三、四年級網站相同做法） */
+const GRADE = "五年級";
+const GPREFIX = /^五年級[｜|：:\s]*/;
+function isMyGrade(n) { return /^(五年級|五上|五下)/.test(String(n || "").trim()); }
+function gradeName(n) { n = String(n || "").trim().replace(GPREFIX, ""); return `${GRADE}｜${n}`; }
 function tabGroup(body) {
   const me = TD.me;
   const c = card(me.groups.length ? "新增組別" : "先建立第一個組別", "", "一個組別就是一群學生（例如「五甲組」「週三抽離組」），各有自己的學生連結、名單和作答紀錄。組別名稱網站管理者看得到，請不要用學生姓名。");
@@ -3657,7 +3662,7 @@ function tabGroup(body) {
   go.onclick = async () => {
     if (!n.value.trim()) { msg.textContent = "請輸入組別名稱。"; return; }
     go.disabled = true;
-    try { const j = await apiCall({ action: "newgroup", ...cred(), name: n.value.trim() }); if (!j.ok) { msg.textContent = errMsg(j); go.disabled = false; return; }
+    try { const j = await apiCall({ action: "newgroup", ...cred(), name: gradeName(n.value.trim()) }); if (!j.ok) { msg.textContent = errMsg(j); go.disabled = false; return; }
       me.groups.push({ code: j.code, name: j.name }); TD.gsel = j.code; TD.tab = "link"; renderTeacher(); }
     catch (e) { msg.textContent = apiErr(e); go.disabled = false; }
   };
@@ -3665,8 +3670,8 @@ function tabGroup(body) {
   const g = curGroup();
   if (g) {
     const rc = card(`把「${g.name}」改名`, "", "");
-    const rn = inp("新的組別名稱"); rn.value = g.name; const rb = el("button", { type: "button", class: "btn" }, "改名"); const rm = el("p", { class: "hint", role: "status" });
-    rb.onclick = async () => { try { const j = await apiCall({ action: "renamegroup", ...cred(), c: g.code, name: rn.value.trim() }); if (!j.ok) { rm.textContent = errMsg(j); return; } g.name = rn.value.trim(); renderTeacher(); } catch (e) { rm.textContent = apiErr(e); } };
+    const rn = inp("新的組別名稱"); rn.value = g.name.replace(GPREFIX, ""); const rb = el("button", { type: "button", class: "btn" }, "改名"); const rm = el("p", { class: "hint", role: "status" });
+    rb.onclick = async () => { const nn = gradeName(rn.value.trim()); try { const j = await apiCall({ action: "renamegroup", ...cred(), c: g.code, name: nn }); if (!j.ok) { rm.textContent = errMsg(j); return; } g.name = nn; renderTeacher(); } catch (e) { rm.textContent = apiErr(e); } };
     rc.append(tools(rn, rb), rm); body.append(rc);
     const dc = card(`刪除「${g.name}」`, "", "會一併刪除這個組別的所有作答紀錄、學生名單與作答方式設定，學生連結也會失效。刪除後無法復原。");
     const db = el("button", { type: "button", class: "btn" }, "刪除這個組別"); const dm = el("p", { class: "hint", role: "status" }); let armed = false;
