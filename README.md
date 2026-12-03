@@ -1,26 +1,33 @@
-# 快樂學國語（五上）
+# 快樂學國語（五上，KH115-09）
 
-康軒版國語第 9 冊（五年級上學期），特教抽離小組用的上課投影與學生練習網站。
-網址：https://yotindo0808.github.io/guoyu5/
+特教抽離小組用的國語上課投影與學生練習網站。底座沿用四年級網站（進入哪一課才載入哪一課），版面、題型、互動方式和六年級網站相同。
+
+- 正式網站：https://yotindo0808.github.io/guoyu5/
+- 測試頁：https://yotindo0808.github.io/guoyu5/test.html
 
 ## 資料夾
 
 | 位置 | 內容 |
 | --- | --- |
-| src/template.html | 網站程式與版面（由六年級網站 guoyu6 還原，已清除六年級課次資料） |
-| data/ | 每課一份課次資料 |
-| tools/assemble.py | 把課次資料放進範本，輸出 build/index_unlocked.html |
-| tools/build_lock.py | 課文加密、著作權說明、站內信、語音報讀等加工 |
-| tools/zyzx_layout/ | 字音字形紙本學習單排版程式 |
-| templates/ | 句型練習單範本（六年級第七課版型） |
-| sheets/<課>/ | 紙本學習單，清單在 tools/sheets.json |
+| `src/core.js` | 共用程式（首頁、分頁、卡片組、作答紀錄、教師管理） |
+| `src/views5.js` | 各分頁題型（與六年級網站相同） |
+| `src/app.css`、`src/body.html` | 版面樣式、網頁外框 |
+| `src/lock.js`、`src/tts.js` | 課文加密、雲端語音報讀 |
+| `lessons_src/課次/lesson.py` | 課次資料（生字、詞語、題目） |
+| `lessons_src/課次/zyrules.py` | 多音字讀音規則 |
+| `lessons_src/課次/art.js` | 核心詞三格情境圖、生字成語情境圖 |
+| `tools/build.py` | 組出網站與各課資料 |
+| `t/`、`test.html` | 測試頁（建置產生） |
+
+課文全文、彩色生字圖、課文密碼不放儲存庫，放在儲存庫外的 `private/`（`text課次.txt`、`img課次/字.png`）。
 
 ## 建置
 
-    python3 tools/assemble.py --fonts 字型資料夾
-    python3 tools/build_lock.py build/index_unlocked.html 芫荽體.ttf test.html 課文密碼 test   # 測試頁
-    python3 tools/build_lock.py build/index_unlocked.html 芫荽體.ttf index.html 課文密碼 prod  # 正式頁
+需要芫荽、注音芫荽、字咍標楷字型原檔（放在儲存庫外的 `fonts_src/`），以及 Python 套件 fonttools、brotli、Pillow、cryptography 和 Node.js。
 
-- build/ 裡的未加密檔案絕不能推送。
-- 課文密碼由老師保管，不寫進任何檔案。
-- 範本內嵌的字型是六年級用字裁切的，五年級一定要加 `--fonts` 重新製作。
+```
+GUOYU_PW=課文密碼 python3 tools/build.py test   # 測試頁
+GUOYU_PW=課文密碼 python3 tools/build.py prod   # 正式網站（老師看過測試頁才做）
+```
+
+課文密碼由老師保管，只在建置時用環境變數提供，不寫進任何檔案。
