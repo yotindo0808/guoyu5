@@ -48,7 +48,7 @@ def seal(obj, key):
 ID_RE = re.compile(r"^[a-z0-9_]+$")
 def is_zhuyin(s): return bool(s) and all(c in "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦˊˇˋ˙ˉ " for c in s)
 # 六年級資料格式：t、w、pw、c、ans 是比對用的純文字，h、wh、pwh 等才是顯示用（加讀音）
-SKIP_KEYS = {"e", "img", "pic", "pics", "imgs", "cz", "z", "d", "type", "seg", "st", "id", "t", "w", "pw", "c", "ans", "g", "n", "rad", "radb", "src", "psrc", "kind", "r", "no", "ready", "art", "group"}
+SKIP_KEYS = {"e", "img", "pic", "pics", "imgs", "cz", "z", "d", "type", "seg", "st", "id", "t", "w", "pw", "c", "ans", "g", "n", "rad", "radb", "src", "psrc", "kind", "r", "no", "ready", "art", "group", "clue", "doAns", "whyAns", "zi"}
 def annotate(x, rules, key=None):
     if isinstance(x, str):
         if key in SKIP_KEYS or ID_RE.match(x) or is_zhuyin(x): return x
@@ -124,7 +124,7 @@ def build_lesson(lid, key):
     tp = os.path.join(PRIV, f"text{lid}.txt")   # 課文還沒做的課可以先不放
     text = [x for x in open(tp, encoding="utf-8").read().split("\n") if x.strip()] if os.path.exists(tp) else []
     words = [w["w"] for w in L["words"]]
-    chars = {c["c"] for c in L["cards"]}
+    chars = {c["c"] for c in L["cards"]} | set(L.get("zi", ""))   # 生字分頁還沒做的課，用 zi 標出課文裡的生字
     paras = [para_html(t, words, chars, rules) for t in text]
     winp = [[w for w in sorted(words, key=lambda w: t.find(w)) if w in t] for t in text]
     D["text"] = [placeholder(i, ws) for i, ws in enumerate(winp)]

@@ -76,7 +76,13 @@ function formSlides(F) {
   });
   const s3 = slide("", head(F.ideaT || "找到寫作點子"), el("div", { class: "hint" }, F.ideaH || "作者怎麼把生活中的小事變成文章？"), fl);
   s3.reveal = () => s3.querySelectorAll(".fpk").forEach(x => x.classList.add("open"));
-  return [s1, s2, s3];
+  /* 4 其他形式提問（例：開頭和結尾），版面同「找到寫作點子」 */
+  const more = (F.more || []).map(m => {
+    const fm = el("div", { class: "fidea" });
+    m.items.forEach((x, k) => { const c = el("div", { class: "ficard" }); c.append(el("div", { class: "fih" }, `<span class="finum">${k + 1}</span>${x.h}`), el("div", { class: "fiq" }, x.q), peekBox(x.t)); fm.append(c); });
+    const s = slide("", head(m.t), el("div", { class: "hint" }, m.h || ""), fm); s.reveal = () => s.querySelectorAll(".fpk").forEach(x => x.classList.add("open")); return s;
+  });
+  return [s1, s2, s3, ...more];
 }
 
 
