@@ -1327,7 +1327,7 @@ function summary() {
   const r = REC[recKey()] || {}; const rows = Object.values(r);
   const judged = rows.filter(x => x.first !== undefined && x.first !== null);
   const firstOk = judged.filter(x => x.first).length;
-  const lines = rows.map(x => x.text !== undefined ? `${x.label}：${x.text || "（未寫）"}` : `${x.label}：${x.first ? "一次答對" : (x.done ? `第${x.tries}次答對` : `未答對（試${x.tries}次，最後選${x.last}）`)}`);
+  const lines = rows.map(x => x.text !== undefined ? `${x.label}：${x.text || "（未寫）"}` : `${x.label}：${x.first ? "一次答對" : (x.done ? (x.hint ? (x.hint >= 3 ? "看答案" : `用到提示${x.hint}後答對`) : `第${x.tries}次答對`) : `未答對（試${x.tries}次，最後選${x.last}）`)}`);
   return { judged: judged.length, firstOk, lines };
 }
 /* 老師電腦（示範畫面）按「交給老師」：先說明，不會送出 */
@@ -1406,6 +1406,8 @@ function fmtTime(s) { const d = new Date(s); if (isNaN(d)) return s; const p = n
 function itemMark(x) {
   if (x.text !== undefined) return { cls: "tx", s: x.text ? "已寫" : "未寫" };
   if (x.first) return { cls: "ok", s: "一次答對" };
+  if (x.done && x.hint >= 3) return { cls: "ng", s: "看答案（提示後仍未答對）" };
+  if (x.done && x.hint) return { cls: "mid", s: `用到提示${x.hint}後答對` };
   if (x.done) return { cls: "mid", s: `第${x.tries}次答對` };
   return { cls: "ng", s: `未答對（試${x.tries}次）` };
 }

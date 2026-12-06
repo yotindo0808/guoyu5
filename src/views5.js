@@ -305,6 +305,7 @@ function dayiSlides(R) {
 /* ── 各分頁 ── */
 const VIEWS = {
   text() {
+    if (L.poems) return poemText();   /* 古詩課文（poem5.js） */
     const mk = (p, i, all) => {
       const left = el("div");
       const para = el("div", { class: "paras" });

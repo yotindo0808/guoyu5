@@ -158,7 +158,7 @@ def main():
     # 網站外框
     S = os.path.join(ROOT, "src")
     core = open(os.path.join(S, "core.js"), encoding="utf-8").read()
-    views = open(os.path.join(S, "views5.js"), encoding="utf-8").read()
+    views = open(os.path.join(S, "views5.js"), encoding="utf-8").read() + "\n" + open(os.path.join(S, "poem5.js"), encoding="utf-8").read()
     UI = load_py(os.path.join(ROOT, "tools", "zyrules_ui.py"), "zyui").RULES
     core = zy.apply(core, UI); views = zy.apply(views, UI)   # 介面文字也照注音規則標讀音
     head = f'const SEAL = {json.dumps(LOCK)}; const TESTBUILD = {"true" if TEST else "false"};\n'
