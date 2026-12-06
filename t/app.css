@@ -1,7 +1,7 @@
 
 /* 版面構想：上方一列工具（課次、分頁、模式、注音、字級），下方一次只顯示一張卡片，用按鈕或左右鍵切換，盡量不必上下滑動 */
 /* 全站芫荽體：介面文字另存一份小字型；各課的芫荽體（--lf）與注音芫荽體（--zf）依課次子集，進入哪一課才載入 */
-@font-face { font-family: "IansuiUI"; src: url(fonts/ui.woff2?v=baf962ec) format("woff2"); font-display: block; }
+@font-face { font-family: "IansuiUI"; src: url(fonts/ui.woff2?v=66c3c544) format("woff2"); font-display: block; }
 :root {
   --bg: #f4f1ea;            /* 米白紙色 */
   --paper: #fffdf8;
@@ -1117,6 +1117,27 @@ html.proj .lwhole.pk { border-color: #7a6a3a; }
 html.proj .lh1 { background: #3a3320; border-color: #8a6f2a; } html.proj .lh2 { background: #1d3448; border-color: #3f6f9a; }
 html.proj table.cmp tr th:first-child { background: #193230; }
 html.proj .fpoems.rhyming .pch.rhy { background: #6b5320; }
+/* 古詩：課本注釋、語譯、賞析 */
+.ntn { font: 700 .5em/1 var(--ui); vertical-align: super; border: 0; background: var(--accent-2); color: #fff; border-radius: 99px; padding: .15em .35em; margin: 0 .1em; cursor: pointer; }
+.ntn.on { background: var(--accent); }
+.ntlist { display: grid; gap: 6px; margin-bottom: 10px; }
+.ntrow { display: flex; gap: .5em; align-items: baseline; padding: .3em .7em; border-radius: 10px; background: var(--paper); border: 2px dashed var(--line); color: transparent; }
+.ntrow b { color: var(--accent-2); }
+.ntrow.open { color: inherit; border-style: solid; }
+.txp { line-height: 1.9; }
+.txp.pk { cursor: pointer; color: transparent; border: 2px dashed var(--line); border-radius: 10px; padding: .3em .7em; }
+.txp.pk.open { color: inherit; border-style: solid; }
+.txlock { padding: .6em .9em; border-radius: 12px; background: var(--accent-soft); margin: .5em 0; }
+.txbio { margin: .4em 0; } .txbio summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+.shang { display: grid; gap: 12px; margin-top: 10px; }
+.shp { display: grid; gap: 6px; }
+.bub.small { font-size: .95em; margin: 0; }
+.cho { display: block; font-size: .78em; color: var(--muted); margin-top: .15em; }
+.chcol:not(.open) .cho { visibility: hidden; }
+html.proj .ntrow, html.proj .txp.pk { border-color: #3c5d58; background: #193230; }
+html.proj .txlock { background: #193230; }
+.ntrow:not(.open) .txp, .txp.pk:not(.open) > * { visibility: hidden; }
+.poem.sm { font-size: 1.5em; }
 
 
 .lockp{display:block;padding:14px 18px;border:2px dashed #c9b28a;border-radius:12px;background:#fffaf0;color:#6b5a3a;line-height:1.8}

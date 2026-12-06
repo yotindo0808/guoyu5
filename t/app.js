@@ -1937,18 +1937,26 @@ const KINDS = ["事", "景", "情"];
 const KIND_TIP = { "事": "當下發生的事", "景": "看到、聽到、想到的景物", "情": "心裡的想念" };
 function gsplit(s) { const a = []; for (const ch of s) { const c = ch.codePointAt(0); if (c >= 0xE0100 && c <= 0xE01EF && a.length) a[a.length - 1] += ch; else a.push(ch); } return a; }
 function poemPic(k, cls) { const s = L.art && L.art.poem && L.art.poem[k]; return s ? el("div", { class: "ppic " + (cls || "") }, s) : null; }
-function poemHead(P) { return el("div", { class: "phead" }, `<span class="ptitle">${P.title}</span><span class="pauth">${P.dyn}　${P.author}</span>`); }
+const CIRC = "⓪①②③④⑤⑥⑦⑧⑨";
+function ntBtn(n) { return `<button type="button" class="ntn" data-n="${n}">${CIRC[n] || n}</button>`; }
+function poemHead(P, o = {}) { return el("div", { class: "phead" }, `<span class="ptitle">${P.title}${o.notes && P.tnote ? ntBtn(P.tnote) : ""}</span><span class="pauth">${P.dyn}　${P.author}</span>`); }
+/* 課本內容（作者簡介、注釋、語譯、賞析）跟課文一󠇢起加密，老師解鎖後才出現 */
+function txOpen() { return !!L._open; }
+function txPara(k) { return el("div", { class: "txp" }, L.text[k] || ""); }
+function txLock(what) { return el("div", { class: "txlock" }, `🔒 課本的${what}，老師解鎖後才會出現。<button type="button" class="btn unlockbtn">🔑 老師解鎖</button>`); }
 function poemPunct(P, i) { return (P.pu && P.pu[i]) || (i % 2 ? (i === 3 && P.title === "送別" ? "？" : "。") : "，"); }
 /* 整首詩：pause 顯示「二／三」停頓；rhyme 標出押韻的字 */
 function poemBox(P, o = {}) {
   const box = el("div", { class: "poem" });
   P.lines.forEach((x, i) => {
     const ln = el("div", { class: "pline" });
+    const ends = {}; let pos = 0; (x.ch || []).forEach(c => { pos += [...c.t].length; if (c.n) ends[pos - 1] = c.n; });
     gsplit(x.h).forEach((c, k, a) => {
       const s = el("span", { class: "pch" }, c);
       if (o.rhyme && P.rhyme && P.rhyme.lines.includes(i) && k === a.length - 1) s.classList.add("rhy");
       if (o.count) s.dataset.n = i * 5 + k + 1;
-      ln.append(s); if (o.pause && k === 1) ln.append(el("span", { class: "pz" }, "／"));
+      ln.append(s); if (o.notes && ends[k]) ln.insertAdjacentHTML("beforeend", ntBtn(ends[k]));
+      if (o.pause && k === 1) ln.append(el("span", { class: "pz" }, "／"));
     });
     ln.append(el("span", { class: "pp" }, poemPunct(P, i)));
     box.append(ln);
@@ -2016,7 +2024,7 @@ function lineCard(P, i) {
   if (proj()) {
     x.ch.forEach((c, k) => {
       const col = el("div", { class: "chcol " + COL[k] });
-      const b = el("button", { type: "button", class: "chunk" }, c.h); const m = el("div", { class: "chb" }, c.b);
+      const b = el("button", { type: "button", class: "chunk" }, c.h); const m = el("div", { class: "chb" }, c.b + (c.o ? `<small class="cho">📖 ${c.o}</small>` : ""));
       b.onclick = () => col.classList.toggle("open"); col.append(b, m); row.append(col);
     });
     const all = el("button", { type: "button", class: "btn" }, "全部顯示"); all.onclick = () => { row.querySelectorAll(".chcol").forEach(c => c.classList.add("open")); whole.classList.add("open"); };
@@ -2031,7 +2039,7 @@ function lineCard(P, i) {
   let sel = null, wrong = 0, left_ = x.ch.length;
   const cols = x.ch.map((c, k) => { const col = el("div", { class: "chcol " + COL[k] }); const b = el("button", { type: "button", class: "chunk" }, c.h); const m = el("div", { class: "chb" }, "？"); col.append(b, m); row.append(col);
     b.onclick = () => { if (col.classList.contains("open")) return; cols.forEach(z => z.classList.remove("sel")); col.classList.add("sel"); sel = k; }; return col; });
-  const pair = (k, mb) => { const col = cols[k]; col.classList.remove("sel"); col.classList.add("open"); col.querySelector(".chb").textContent = x.ch[k].b; mb.classList.add("used", COL[k]); mb.disabled = true; sel = null;
+  const pair = (k, mb) => { const col = cols[k]; col.classList.remove("sel"); col.classList.add("open"); col.querySelector(".chb").innerHTML = x.ch[k].b + (x.ch[k].o ? `<small class="cho">📖 ${x.ch[k].o}</small>` : ""); mb.classList.add("used", COL[k]); mb.disabled = true; sel = null;
     if (--left_ === 0) { logAns(id, true, "完成"); row.classList.add("done"); whole.classList.add("open"); } };
   x.ch.map((c, k) => k).sort(() => Math.random() - .5).forEach(k => {
     const mb = el("button", { type: "button", class: "mchip" }, x.ch[k].b);
@@ -2112,6 +2120,7 @@ function introSlide(P, first) {
   const a = [poemHead(P), el("div", { class: "bub" }, `💬 ${P.who}`)];
   if (P.titleNote) a.push(el("div", { class: "pnote" }, `📖 ${P.titleNote}`));
   if (first && L.bg) a.push(el("div", { class: "pnote" }, `🏯 ${L.bg}`));
+  if (P.tx) { const d = el("details", { class: "txbio" }); d.innerHTML = `<summary>📗 課本的作者簡介</summary>`; d.append(txOpen() ? txPara(P.tx.bio) : txLock("作者簡介")); a.push(d); }
   a.push(el("div", { class: "frame" }, `<span class="lhk">說說看</span>${P.warm}`));
   return slide("", el("div", { class: "rowh" }, `<span class="kicker">認識詩人</span>`), ...a);
 }
@@ -2122,6 +2131,28 @@ function readPoemSlide(P) {
   const a = [head, poemHead(P), box, el("div", { class: "hint" }, "「／」是停頓的地方：先唸兩個字，停一󠇡下，再唸三個字。")];
   if (!proj()) a.push(readChallenge(box, `朗讀〈${P.title}〉`));
   return slide("", ...a);
+}
+/* 課本：原詩、注釋、語譯 */
+function noteSlide(P) {
+  const box = poemBox(P, { notes: true });
+  const head = el("div", { class: "rowh" }); head.append(kick("課本：注釋與語譯"));
+  if (!txOpen()) return slide("", head, poemHead(P, { notes: true }), box, txLock("注釋、語譯"));
+  const nl = el("div", { class: "ntlist" });
+  P.tx.notes.forEach((k, j) => { const r = el("div", { class: "ntrow", "data-n": j + 1 }); r.innerHTML = `<b>${CIRC[j + 1]}</b>`; r.append(txPara(k)); nl.append(r); });
+  const wrap = el("div"); wrap.append(poemHead(P, { notes: true }), box);
+  wrap.addEventListener("click", e => { const b = e.target.closest(".ntn"); if (!b) return; const r = nl.querySelector(`.ntrow[data-n="${b.dataset.n}"]`); if (r) { r.classList.toggle("open"); b.classList.toggle("on", r.classList.contains("open")); } });
+  const tr = el("div", { class: "txtrans" }); tr.append(el("div", { class: "kicker" }, "語譯")); const tp = txPara(P.tx.trans); tp.classList.add("pk"); tp.onclick = () => tp.classList.toggle("open"); tr.append(tp);
+  const all = el("button", { type: "button", class: "btn" }, "全部顯示"); all.onclick = () => { nl.querySelectorAll(".ntrow").forEach(r => r.classList.add("open")); wrap.querySelectorAll(".ntn").forEach(b => b.classList.add("on")); tp.classList.add("open"); };
+  head.append(all, sayBtn(() => plainText(L.text[P.tx.trans]), "唸語譯"));
+  const s = slide("", head, splitBox([wrap, el("div", { class: "hint" }, "按詩句旁的號碼，看課本的注釋。")], [el("div", { class: "kicker" }, "注釋"), nl, tr])); s.reveal = all.onclick; return s;
+}
+/* 課本：賞析（每段配一󠇡句簡單說） */
+function shangSlide(P) {
+  const head = el("div", { class: "rowh" }); head.append(kick("課本：賞析"));
+  if (!txOpen()) return slide("", head, poemHead(P), txLock("賞析"));
+  const g = el("div", { class: "shang" });
+  P.tx.shang.forEach((k, j) => { const c = el("div", { class: "shp" }); const p = txPara(k); c.append(p, sayBtn(() => plainText(L.text[k]), "唸這一󠇡段")); if (P.shangP && P.shangP[j]) c.append(el("div", { class: "bub small" }, `💬 ${P.shangP[j]}`)); g.append(c); });
+  const pb = poemBox(P); pb.classList.add("sm"); return slide("", head, splitBox([poemHead(P), pb], [g]));
 }
 /* 自己讀一󠇢首：先看注釋和情境圖配對，再回答問題 */
 function xpoemSlides(X) {
@@ -2136,9 +2167,11 @@ function poemText() {
   if (proj()) return deck([
     { name: "認識詩人", hint: "認識兩位詩人，想一󠇢想自己送別、想念的經驗。", slides: P.map((p, i) => introSlide(p, i === 0)) },
     { name: "讀一󠇢讀", hint: "跟著停頓唸：兩個字，停一󠇡下，三個字。", slides: P.map(readPoemSlide) },
-    { name: "詩句對照", hint: "按詩句，下面出現白話；右邊是這一󠇡句的畫面。", slides: lines },
+    { name: "詩句對照", hint: "按詩句，下面出現白話；📖 是這個󠇡詞原本的意思󠇢。右邊是這一󠇡句的畫面。", slides: lines },
+    { name: "注釋與語譯", hint: "看課本的注釋和語譯，和剛才的白話對一󠇡對。", slides: P.map(noteSlide) },
     { name: "四格畫面", hint: "一󠇡句一󠇡個󠇡畫面。按一󠇡下看是「事、景、情」哪一󠇢種。", slides: P.map(fourPanel) },
     { name: "讀出心情", hint: "從詩句裡的字，推想詩人的心情。答不出來時，依序按提示一、提示二。", slides: P.map(moodSlide) },
+    { name: "賞析", hint: "讀課本的賞析，💬 是這一󠇡段的簡單說。", slides: P.map(shangSlide) },
     { name: "五言絕句", hint: "數一󠇡數字數，找出押韻的字。", slides: [formPoemSlide()] },
     { name: "比一󠇢比", hint: "兩首詩哪裡一󠇡樣、哪裡不一󠇡樣？", slides: [compareSlide()] },
     { name: "閱讀理解", hint: "答錯時先給提示一，再給提示二。", slides: qs(L.readq, "閱讀理解") },
@@ -2147,8 +2180,10 @@ function poemText() {
   return deck([
     { name: "讀一󠇢讀", hint: "跟著停頓唸，再按 🎤 自己唸一󠇡次。", slides: P.map(readPoemSlide) },
     { name: "詩句對照", hint: "先按詩句，再按它的意思󠇢。答錯會出現圖和白話幫你。", slides: lines },
+    { name: "注釋與語譯", hint: "按號碼看注釋，再讀課本的語譯。", slides: P.map(noteSlide) },
     { name: "事景情", hint: "每一󠇡句是在寫當下的事、景物，還是想念？", slides: P.map(kindSlide) },
     { name: "讀出心情", hint: "選出詩人的心情，再用句框說一󠇢說。", slides: P.map(moodSlide) },
+    { name: "賞析", hint: "讀課本的賞析，💬 是這一󠇡段的簡單說。", slides: P.map(shangSlide) },
     { name: "五言絕句", hint: "數一󠇡數、唸一󠇡唸。", slides: qs(L.formq, "五言絕句") },
     { name: "閱讀理解", hint: "答錯會出現提示，看完提示再試一󠇡次。", slides: qs(L.readq, "閱讀理解") },
     { name: "自己讀一󠇢首", hint: "用學過的方法，自己讀一󠇢首新的詩。", slides: xpoemSlides(L.xpoem) },
