@@ -1966,7 +1966,7 @@ function poemBox(P, o = {}) {
 function logHint(q, lv) { if (proj()) return; const r = REC[recKey()] || (REC[recKey()] = {}); const e = r[q.id] || (r[q.id] = { label: q.label, tries: 0, first: null, last: "", sec: curSec() }); e.hint = Math.max(e.hint || 0, lv); }
 
 /* 提示階梯選擇題 */
-function ladderQ(x, label) {
+function ladderQ(x, label, lo = {}) {
   const id = qid(label); const LET = "ABCD";
   const q = el("div", { class: "q qs lq" });
   const stem = el("div", { class: "stem" }, x.q); q.append(stem);
@@ -1975,13 +1975,13 @@ function ladderQ(x, label) {
   const face = (i, mark) => `<span class="olab">${LET[i]}</span><span class="otx">${x.opts[i]}</span>${mark ? '<span class="ock">✓</span>' : ""}`;
   let wrong = 0, done = false;
   const show = lv => {
-    hint.innerHTML = "";
+    hint.innerHTML = ""; if (lo.onLevel) lo.onLevel(lv);
     if (lv >= 1) hint.append(el("div", { class: "lh lh1" }, `<span class="lhk">提示一</span>${x.h1}`));
-    if (lv >= 2) { const d = el("div", { class: "lh lh2" }, `<span class="lhk">提示二</span><span>${x.h2}</span>`); const p = x.pic && poemPic(x.pic, "small"); if (p) d.append(p); hint.append(d); }
+    if (lv >= 2) { const d = el("div", { class: "lh lh2" }, `<span class="lhk">提示二</span><span>${x.h2}</span>`); const p = !lo.noPic && x.pic && poemPic(x.pic, "small"); if (p) d.append(p); hint.append(d); }
     if (lv >= 3) hint.append(el("div", { class: "lh lh3" }, `<span class="lhk">說明</span>${x.why}`));
   };
   const finish = () => {
-    done = true; q.classList.add("answered");
+    done = true; q.classList.add("answered"); if (lo.onDone) lo.onDone();
     hint.append(el("div", { class: "lh lh3" }, `<span class="lhk">說明</span>${x.why}`));
     if (x.alt && wrong > 0 && !proj()) {
       const b = el("button", { type: "button", class: "btn lalt" }, "再試一󠇢題類似的");
@@ -2008,7 +2008,7 @@ function ladderQ(x, label) {
     [["提示一", 1], ["提示二", 2], ["答案與說明", 3]].forEach(([n, lv]) => { const b = el("button", { type: "button", class: "btn" }, n); b.onclick = () => { show(lv); if (lv === 3) { btns[x.ans].classList.add("ok"); btns[x.ans].innerHTML = face(x.ans, true); } }; t.append(b); });
     q.append(t);
   }
-  q.reveal = () => { btns[x.ans].classList.add("ok"); btns[x.ans].innerHTML = face(x.ans, true); show(3); };
+  q.reveal = () => { btns[x.ans].classList.add("ok"); btns[x.ans].innerHTML = face(x.ans, true); show(3); if (lo.onDone) lo.onDone(); };
   return q;
 }
 
@@ -2089,12 +2089,41 @@ function kindSlide(P) {
 }
 /* 讀出心情 */
 const MOODS = [["😢", "孤單"], ["🥺", "捨不得"], ["💭", "想念"], ["🙏", "期待"], ["😊", "開心"], ["😠", "生氣"]];
+/* 讀出心情：左邊是詩（提示一󠇢把關鍵句、關鍵字亮起來；提示二出現那一󠇡句的畫面和白話），右邊選心情，再用句框詞卡說一󠇢說 */
+function poemPanel(P) {
+  const box = el("div", { class: "ppanel" });
+  P.lines.forEach((x, i) => box.append(el("div", { class: "prow", "data-i": i }, `<span class="pno">${i + 1}</span><span class="ptx">${x.h}${poemPunct(P, i)}</span>`)));
+  return box;
+}
+function markKey(row, key) { const t = row.querySelector(".ptx"); if (!t || t.dataset.marked) return; t.dataset.marked = 1; t.innerHTML = t.innerHTML.replace(key, `<mark>${key}</mark>`); }
+function framePicker(P, lines, moods, label) {
+  /* 句框：按空󠇡格，再按下面的詞卡填進去 */
+  const parts = P.frame.split(/＿+/); const slots = [];
+  const fr = el("div", { class: "frame fpick" }); fr.append(el("span", { class: "lhk" }, "🧩 說說看"));
+  parts.forEach((t, k) => { fr.append(document.createTextNode(t)); if (k < parts.length - 1) { const b = el("button", { type: "button", class: "slot" }, "？"); b.dataset.k = k; slots.push(b); fr.append(b); } });
+  let cur = 0; const focus = k => { cur = k; slots.forEach((b, j) => b.classList.toggle("cur", j === k)); };
+  slots.forEach((b, k) => b.onclick = () => focus(k)); focus(0);
+  const bank = (arr, k, cls) => { const d = el("div", { class: "fbank " + cls }); arr.forEach(t => { const c = el("button", { type: "button", class: "fchip" }, t); c.onclick = () => { if (cur !== k) focus(k); slots[k].innerHTML = t; slots[k].classList.add("filled"); if (k + 1 < slots.length) focus(k + 1); }; d.append(c); }); return d; };
+  const wrap = el("div", { class: "fwrap" }); wrap.append(fr, el("div", { class: "fbl" }, "① 選一󠇡句詩"), bank(lines, 0, "b0"), el("div", { class: "fbl" }, "② 選心情"), bank(moods, 1, "b1"));
+  if (!proj()) { const say = el("button", { type: "button", class: "btn" }, "說好了"); say.onclick = () => { const v = slots.map(b => b.textContent).join("／"); if (slots.some(b => !b.classList.contains("filled"))) { say.textContent = "還有空󠇡格喔"; setTimeout(() => say.textContent = "說好了", 1200); return; } logText(qid(label), v); say.textContent = "✓ 完成"; say.disabled = true; }; wrap.append(say); }
+  else { const r = el("button", { type: "button", class: "btn" }, "看參考說法"); r.onclick = () => r.replaceWith(el("div", { class: "lh lh3" }, `<span class="lhk">參考</span>${P.moodRef}`)); wrap.append(r); }
+  return wrap;
+}
 function moodSlide(P) {
-  const cards = el("div", { class: "moods" }, MOODS.map(([e, t]) => `<span class="mood"><i>${e}</i>${t}</span>`).join(""));
-  const q = ladderQ(P.mood, `${P.title}：讀出心情`);
-  const fr = el("div", { class: "frame" }, `<span class="lhk">🧩 說說看</span>${P.frame}`);
-  const parts = [q, cards, fr, proj() ? refBox(P.moodRef) : writeBox(`${P.title}：用句框說心情`)];
-  const s = slide("", el("div", { class: "rowh" }, `<span class="kicker">${P.title}</span>`), splitBox([q], [cards, fr, parts[3]])); s.reveal = q.reveal; return s;
+  const M = P.mood; const ki = P.moodLine, key = P.moodKey;
+  const panel = poemPanel(P); const row = panel.querySelector(`.prow[data-i="${ki}"]`);
+  const extra = el("div", { class: "pextra" });
+  const level = lv => {
+    if (lv >= 1) { row.classList.add("hot"); markKey(row, key); }
+    if (lv >= 2 && !extra.childElementCount) { const p = poemPic(`${P.key}_${ki + 1}`, "small"); if (p) extra.append(p); extra.append(el("div", { class: "lwhole open" }, `<span class="lhk">白話</span>${P.lines[ki].bh}`)); }
+  };
+  const steps = el("div", { class: "steps" }, ["讀詩句", "找關鍵字", "選心情", "說一󠇢說"].map((t, i) => `<span><b>${i + 1}</b>${t}</span>`).join(""));
+  const q = ladderQ(M, `${P.title}：讀出心情`, { onLevel: level, noPic: true, onDone: () => level(2) });
+  const left = el("div", { class: "mleft" }); left.append(poemHead(P), panel, extra);
+  const fp = framePicker(P, P.lines.map(x => plainText(x.h)), MOODS.map(m => m[1]), `${P.title}：用句框說心情`);
+  const right = el("div", { class: "mright" }); right.append(q, fp);
+  const grid = el("div", { class: "mgrid" }); grid.append(left, right);
+  const s = slide("", el("div", { class: "rowh" }, `<span class="kicker">${P.title}　讀出心情</span>`), steps, grid); s.reveal = q.reveal; return s;
 }
 /* 五言絕句（投影）：數字數、看押韻 */
 function formPoemSlide() {
@@ -2146,13 +2175,38 @@ function noteSlide(P) {
   head.append(all, sayBtn(() => plainText(L.text[P.tx.trans]), "唸語譯"));
   const s = slide("", head, splitBox([wrap, el("div", { class: "hint" }, "按詩句旁的號碼，看課本的注釋。")], [el("div", { class: "kicker" }, "注釋"), nl, tr])); s.reveal = all.onclick; return s;
 }
-/* 課本：賞析（每段配一󠇡句簡單說） */
+/* 賞析：用「畫面 → 心情」組織圖讀懂課本賞析。投影按一󠇡下出現心情；學生從詞卡選（選錯一󠇡次，詩裡的句子󠇡亮起來；選錯兩次，出現課本的關鍵句） */
 function shangSlide(P) {
-  const head = el("div", { class: "rowh" }); head.append(kick("課本：賞析"));
-  if (!txOpen()) return slide("", head, poemHead(P), txLock("賞析"));
-  const g = el("div", { class: "shang" });
-  P.tx.shang.forEach((k, j) => { const c = el("div", { class: "shp" }); const p = txPara(k); c.append(p, sayBtn(() => plainText(L.text[k]), "唸這一󠇡段")); if (P.shangP && P.shangP[j]) c.append(el("div", { class: "bub small" }, `💬 ${P.shangP[j]}`)); g.append(c); });
-  const pb = poemBox(P); pb.classList.add("sm"); return slide("", head, splitBox([poemHead(P), pb], [g]));
+  const head = el("div", { class: "rowh" }); head.append(kick(`${P.title}　賞析：畫面 → 心情`));
+  const panel = poemPanel(P);
+  const feels = P.shangCards.map(c => c.feel);
+  const rows = el("div", { class: "shrows" });
+  const lit = idx => { panel.querySelectorAll(".prow").forEach(r => r.classList.toggle("hot", idx.includes(+r.dataset.i))); };
+  P.shangCards.forEach((c, j) => {
+    const r = el("div", { class: "shrow" });
+    const pics = el("div", { class: "shpics" }); (c.pics || []).forEach(k => { const p = poemPic(k, "tiny"); if (p) pics.append(p); });
+    const scene = el("div", { class: "shscene" }); scene.append(el("div", { class: "shlab" }, `🖼️ 畫面（第 ${c.lines.map(i => i + 1).join("、")} 句）`), el("div", {}, c.scene));
+    const feel = el("div", { class: "shfeel" }); feel.append(el("div", { class: "shlab" }, "➜ 💗 心情"));
+    const src = el("div", { class: "shsrc" }); if (txOpen() && L.text[c.srcI]) src.append(el("span", {}, "📗 課本："), txPara(c.srcI));
+    scene.onmouseenter = () => lit(c.lines); r.onclick = () => lit(c.lines);
+    if (proj()) { const v = el("div", { class: "shval pk" }, c.feel); v.onclick = e => { e.stopPropagation(); v.classList.add("open"); src.classList.add("open"); }; feel.append(v); }
+    else {
+      const id = qid(`${P.title}賞析${j + 1}`); let wrong = 0, done = false;
+      const ch = el("div", { class: "fbank" });
+      [...feels].sort(() => Math.random() - .5).forEach(t => { const b = el("button", { type: "button", class: "fchip" }, t); b.onclick = () => {
+        if (done || b.disabled) return; const ok = t === c.feel; logAns(id, ok, t);
+        if (ok) { done = true; b.classList.add("ok"); src.classList.add("open"); return; }
+        wrong++; logHint(id, wrong); b.classList.add("no"); b.disabled = true; if (wrong >= 1) lit(c.lines); if (wrong >= 2) src.classList.add("open");
+      }; ch.append(b); });
+      feel.append(ch);
+    }
+    r.append(pics, scene, feel, src); rows.append(r);
+  });
+  const left = el("div", { class: "mleft" }); left.append(poemHead(P), panel);
+  const grid = el("div", { class: "shgrid" }); grid.append(left, rows);
+  const a = [head, grid];
+  if (txOpen()) { const d = el("details", { class: "txbio" }); d.innerHTML = "<summary>📗 課本賞析全文（老師參考）</summary>"; P.tx.shang.forEach(k => d.append(txPara(k))); a.push(d); }
+  const s = slide("", ...a); s.reveal = () => { rows.querySelectorAll(".shval").forEach(v => v.classList.add("open")); rows.querySelectorAll(".shsrc").forEach(v => v.classList.add("open")); }; return s;
 }
 /* 自己讀一󠇢首：先看注釋和情境圖配對，再回答問題 */
 function xpoemSlides(X) {
@@ -2171,7 +2225,7 @@ function poemText() {
     { name: "注釋與語譯", hint: "看課本的注釋和語譯，和剛才的白話對一󠇡對。", slides: P.map(noteSlide) },
     { name: "四格畫面", hint: "一󠇡句一󠇡個󠇡畫面。按一󠇡下看是「事、景、情」哪一󠇢種。", slides: P.map(fourPanel) },
     { name: "讀出心情", hint: "從詩句裡的字，推想詩人的心情。答不出來時，依序按提示一、提示二。", slides: P.map(moodSlide) },
-    { name: "賞析", hint: "讀課本的賞析，💬 是這一󠇡段的簡單說。", slides: P.map(shangSlide) },
+    { name: "賞析", hint: "看每個󠇡畫面，想一󠇢想詩人的心情；最後對照課本怎麼說。", slides: P.map(shangSlide) },
     { name: "五言絕句", hint: "數一󠇡數字數，找出押韻的字。", slides: [formPoemSlide()] },
     { name: "比一󠇢比", hint: "兩首詩哪裡一󠇡樣、哪裡不一󠇡樣？", slides: [compareSlide()] },
     { name: "閱讀理解", hint: "答錯時先給提示一，再給提示二。", slides: qs(L.readq, "閱讀理解") },
@@ -2183,7 +2237,7 @@ function poemText() {
     { name: "注釋與語譯", hint: "按號碼看注釋，再讀課本的語譯。", slides: P.map(noteSlide) },
     { name: "事景情", hint: "每一󠇡句是在寫當下的事、景物，還是想念？", slides: P.map(kindSlide) },
     { name: "讀出心情", hint: "選出詩人的心情，再用句框說一󠇢說。", slides: P.map(moodSlide) },
-    { name: "賞析", hint: "讀課本的賞析，💬 是這一󠇡段的簡單說。", slides: P.map(shangSlide) },
+    { name: "賞析", hint: "看每個󠇡畫面，想一󠇢想詩人的心情；最後對照課本怎麼說。", slides: P.map(shangSlide) },
     { name: "五言絕句", hint: "數一󠇡數、唸一󠇡唸。", slides: qs(L.formq, "五言絕句") },
     { name: "閱讀理解", hint: "答錯會出現提示，看完提示再試一󠇡次。", slides: qs(L.readq, "閱讀理解") },
     { name: "自己讀一󠇢首", hint: "用學過的方法，自己讀一󠇢首新的詩。", slides: xpoemSlides(L.xpoem) },
