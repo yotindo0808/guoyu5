@@ -48,7 +48,7 @@ def seal(obj, key):
 ID_RE = re.compile(r"^[a-z0-9_]+$")
 def is_zhuyin(s): return bool(s) and all(c in "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦˊˇˋ˙ˉ " for c in s)
 # 六年級資料格式：t、w、pw、c、ans 是比對用的純文字，h、wh、pwh 等才是顯示用（加讀音）
-SKIP_KEYS = {"e", "img", "pic", "pics", "imgs", "cz", "z", "d", "type", "seg", "st", "id", "t", "w", "pw", "c", "ans", "g", "n", "rad", "radb", "src", "psrc", "kind", "r", "no", "ready", "art", "group", "clue", "doAns", "whyAns", "zi"}
+SKIP_KEYS = {"e", "img", "pic", "pics", "imgs", "cz", "z", "d", "type", "seg", "st", "id", "t", "w", "pw", "c", "ans", "g", "n", "rad", "radb", "src", "psrc", "kind", "r", "no", "ready", "art", "group", "clue", "doAns", "whyAns", "zi", "key", "moodKey"}
 def annotate(x, rules, key=None):
     if isinstance(x, str):
         if key in SKIP_KEYS or ID_RE.match(x) or is_zhuyin(x): return x
