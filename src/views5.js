@@ -482,18 +482,24 @@ const VIEWS = {
         } : null });
       const s = slide("", row, el("div", { class: "pat", style: "text-align:center" }, `用「${x.c}」造一個詞`), p); s.reveal = p.reveal; return s;
     })) : L.groups.map(g => { const d = el("div", { class: "sim" }); g.forEach(x => { const b = el("div"); b.append(el("b", {}, x.h), el("div", {}, x.w), sayBtn(`${x.c}，${x.w.replace(/、/g, "，")}`, "唸")); d.append(b); }); return slide("", d); });
-    const pt = L.poly_teach;
-    const polyTeach = pt ? (() => {
+    /* 多音字：L.polys 可放好幾個字（第十課：間、傍），每個字先教兩個讀音，再判斷句子；舊格式 poly_teach＋poly 照用 */
+    const PL = L.polys || (L.poly_teach ? [{ teach: L.poly_teach, items: L.poly, opts: L.poly_opts }] : []);
+    const polySecs = PL.map(P => {
+      const pt = P.teach;
       const head = el("div", { class: "polyhead" }); head.append(el("div", { class: "polybig" }, pt.c));
       const cols = el("div", { class: "polycols" });
       pt.rs.forEach(r => { const d = el("div", { class: "polycol" }); d.append(el("div", { class: "polyz" }, r.z), el("div", { class: "polyuse" }, r.use));
         const wl = el("div", { class: "polyws" }); r.ws.forEach(w => { const x = el("div", { class: "wchip" }); x.insertAdjacentHTML("beforeend", w.h); x.append(sayBtn(w.t, "唸")); wl.append(x); }); d.append(wl); cols.append(d); });
       head.append(cols);
-      return slide("", head, el("div", { class: "blk polytip" }, `<b>怎麼分辨？</b>${pt.tip}`));
-    })() : null;
-    const poly = L.poly.map((p, i) => {
-      const stem = el("div", { class: "big-line polyq" }, p.s); const r = pickRow(L.poly_opts || ["ㄋㄨㄥˋ", "ㄌㄨㄥˋ"], p.ans, `多音字「${pt ? pt.c : ""}」${i + 1}`, "ab pl");
-      const w = el("div", { class: "pickwrap" }); w.append(r); const s = slide("", stem, w); s.reveal = r.reveal; return s;
+      const teach = slide("", head, el("div", { class: "blk polytip" }, `<b>怎麼分辨？</b>${pt.tip}`));
+      /* 判斷題：選錯時，把兩個讀音的用法放在題目下方當提示 */
+      const qs = (P.items || []).map((p, i) => {
+        const stem = el("div", { class: "big-line polyq" }, p.s); const r = pickRow(P.opts || pt.rs.map(x => x.z), p.ans, `多音字「${pt.c}」${i + 1}`, "ab pl");
+        const tip = el("div", { class: "polyhint", hidden: "" }, pt.rs.map(x => `<div><b class="ui">${x.z}</b>${x.use}</div>`).join(""));
+        r.querySelectorAll("button").forEach((b, k) => b.addEventListener("click", () => { if (!proj() && k !== p.ans) tip.hidden = false; }));
+        const w = el("div", { class: "pickwrap" }); w.append(r); const s = slide("", stem, w, tip); s.reveal = r.reveal; return s;
+      });
+      return { name: `多音字「${pt.c}」`, hint: `先認識「${pt.c}」的兩個讀音，再判斷句子裡的「${pt.c}」要讀哪一個音。`, slides: [teach, ...qs] };
     });
     const zx = L.zx.map((z, i) => {
       const r = pickRow(z.opts.map(o => o.h), z.opts.findIndex(o => o.t === z.ans), `字形${i + 1}：${z.ans}`);
@@ -543,7 +549,7 @@ const VIEWS = {
     return deck([
       { name: "字義判斷", hint: "同一個字有不同意思。看詞語，選出這個字在詞裡的意思。", slides: ziyi },
       { name: proj() ? "形近字" : "形近字造詞", hint: proj() ? "比一比，這些字哪裡不一樣？" : "看清楚是哪一個字，再用它造一個詞。可以說、寫或打字。", slides: groups, dotChars: proj() ? null : gpick.map(x => x.c) },
-      { name: "多音字", hint: `先認識「${pt ? pt.c : ""}」的兩個讀音，再判斷句子裡的「${pt ? pt.c : ""}」要讀哪一個音。`, slides: polyTeach ? [polyTeach, ...poly] : poly },
+      ...polySecs,
       { name: "選字", hint: "看句子，選出正確的字。", slides: zx },
       { name: "改錯字", hint: "先找出句子裡的錯字，再把正確的字寫出來。", slides: gc },
       { name: "完成", slides: [finishSlide()] }

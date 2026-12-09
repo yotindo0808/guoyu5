@@ -316,14 +316,21 @@ P3 = {
     ],
 }
 
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "more.py"), encoding="utf-8").read())
+
 LESSON = {
     "id": "10", "no": "第十課", "title": "山中寄情", "author": "", "authorh": "",
-    "ready": ["text"],
-        "cards": CARDS, "words": [],
+    "ready": ["text", "chars", "words", "zx", "xc", "jx", "review"],
+    "cards": CARDS,
+    "words": [{"w": w, "wh": w, "def": d, "kind": k, "ex": e} for w, k, d, e in WORDS],
     "poems": [P1, P2], "xpoem": P3, "bg": BG, "kinds": KIND, "compare": COMPARE,
     "formq": FORMQ, "readq": READQ,
-    "core": [], "scenes": [], "fills": [], "collo": [], "chfill": [],
-    "cy_cards": [], "cy_def": [], "cy_fill": [], "cy_write": [],
-    "yj": {"zj": [], "scenes": [], "jx": [], "mix": []},
+    "core": [dict(c, wh=c["w"]) for c in CORE],
+    "scenes": SCENES, "fills": FILLS, "collo": [], "chfill": CHFILL,
+    "cy_cards": CY, "cy_def": CY_DEF, "cy_fill": CY_FILL, "cy_write": CY_WRITE,
+    "yj": {"zj": [dict(z, wh=z["w"]) for z in ZJ], "scenes": YJ_SCENES, "jx": JX, "mix": JX_MIX},
+    "groups": GROUPS, "zaoci": ZAOCI, "polys": POLYS, "poly": [], "zx": ZXQ, "gaicuo": GAICUO, "ziyi": ZIYI,
+    "xc": XC, "xc_judge": XC_JUDGE, "xc_use": XC_USE, "xc_hint": "本課用到兩種修辭：設問、類疊。",
+    "review": REVIEW,
     "kai": "",
 }

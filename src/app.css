@@ -1270,3 +1270,6 @@ html.proj .rime { background: #4a2a22; color: #ffb3a3; }
 .tlrow .zi { background: none; }
 .phead.inl { margin: 0 .6em 0 0; }
 .tlrow { padding: 4px 10px; } .tlpoem .ptx { font-size: 1.55em; }
+.polyhint { margin-top: .8em; padding: .5em .8em; border-radius: 12px; background: #fff6dc; border: 2px solid var(--accent-2); display: grid; gap: .3em; }
+.polyhint b { display: inline-block; min-width: 4em; color: var(--accent); }
+html.proj .polyhint { background: #3a3320; }
