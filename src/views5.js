@@ -658,7 +658,7 @@ const VIEWS = {
       s.reveal = () => revealBlanks(line.blanks, lk); return s;
     });
     const jx = R.jx.map((x, i) => { const c = choiceQ(x.s, x.opts, x.ans, `句型選擇${i + 1}`); const s = slide("", sayRow(c), el("div", { class: "hint" }, "括號裡要填哪一組關聯詞？"), c); s.reveal = c.reveal; return s; });
-    const read = R.read.map((x, i) => { const c = choiceQ(x.q, x.opts, x.ans, `課文閱讀${i + 1}`); const s = slide("", sayRow(c), c); s.reveal = c.reveal; return s; });
+    const read = R.read.map((x, i) => { if (x.h1 && typeof readSlide === "function") return readSlide(x, `課文閱讀${i + 1}`); const c = choiceQ(x.q, x.opts, x.ans, `課文閱讀${i + 1}`); const s = slide("", sayRow(c), c); s.reveal = c.reveal; return s; });
     const form = (R.form || []).map((x, i) => { const c = choiceQ(x.q, x.opts, x.ans, `文體與結構${i + 1}`); const s = slide("", sayRow(c), c); s.reveal = c.reveal; return s; });
     const ans = R.ans.map((x, i) => { const st = el("div", { class: "stem" }, x.q); return slide("", sayRow(st), st, writeBox(`根據課文回答${i + 1}`), refBox(x.ref, "參考答案")); });
     return deck([

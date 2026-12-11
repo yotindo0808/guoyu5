@@ -323,7 +323,7 @@ LESSON = {
     "ready": ["text", "chars", "words", "zx", "xc", "jx", "review"],
     "cards": CARDS,
     "words": [{"w": w, "wh": w, "def": d, "kind": k, "ex": e} for w, k, d, e in WORDS],
-    "poems": [P1, P2], "xpoem": P3, "bg": BG, "kinds": KIND, "compare": COMPARE,
+    "poems": [P1, P2], "xpoem": P3, "rpoem": P4, "bg": BG, "kinds": KIND, "compare": COMPARE,
     "formq": FORMQ, "readq": READQ,
     "core": [dict(c, wh=c["w"]) for c in CORE],
     "scenes": SCENES, "fills": FILLS, "collo": [], "chfill": CHFILL,

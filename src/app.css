@@ -1273,3 +1273,5 @@ html.proj .rime { background: #4a2a22; color: #ffb3a3; }
 .polyhint { margin-top: .8em; padding: .5em .8em; border-radius: 12px; background: #fff6dc; border: 2px solid var(--accent-2); display: grid; gap: .3em; }
 .polyhint b { display: inline-block; min-width: 4em; color: var(--accent); }
 html.proj .polyhint { background: #3a3320; }
+.rnotes { margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: var(--accent-soft); font-size: .92em; line-height: 1.6; }
+html.proj .rnotes { background: #234441; }
