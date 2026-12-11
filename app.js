@@ -1901,7 +1901,7 @@ const VIEWS = {
       s.reveal = () => revealBlanks(line.blanks, lk); return s;
     });
     const jx = R.jx.map((x, i) => { const c = choiceQ(x.s, x.opts, x.ans, `句型選擇${i + 1}`); const s = slide("", sayRow(c), el("div", { class: "hint" }, "括號裡要填哪一󠇢組關聯詞？"), c); s.reveal = c.reveal; return s; });
-    const read = R.read.map((x, i) => { const c = choiceQ(x.q, x.opts, x.ans, `課文閱讀${i + 1}`); const s = slide("", sayRow(c), c); s.reveal = c.reveal; return s; });
+    const read = R.read.map((x, i) => { if (x.h1 && typeof readSlide === "function") return readSlide(x, `課文閱讀${i + 1}`); const c = choiceQ(x.q, x.opts, x.ans, `課文閱讀${i + 1}`); const s = slide("", sayRow(c), c); s.reveal = c.reveal; return s; });
     const form = (R.form || []).map((x, i) => { const c = choiceQ(x.q, x.opts, x.ans, `文體與結構${i + 1}`); const s = slide("", sayRow(c), c); s.reveal = c.reveal; return s; });
     const ans = R.ans.map((x, i) => { const st = el("div", { class: "stem" }, x.q); return slide("", sayRow(st), st, writeBox(`根據課文回答${i + 1}`), refBox(x.ref, "參考答案")); });
     return deck([
@@ -2312,8 +2312,11 @@ function noteSlide(P) {
 function readSlide(x, label) {
   const holder = el("div");
   const build = (x, label) => {
-    const ps = x.p === 2 ? L.poems : [L.poems[x.p || 0]]; const panels = ps.map(p => { const pn = poemPanel(p); if (ps.length > 1) pn.classList.add("sm"); return pn; });
+    const ps = x.p === 2 ? L.poems : x.p === "x" ? [L.rpoem] : [L.poems[x.p || 0]]; const panels = ps.map(p => { const pn = poemPanel(p); if (ps.length > 1) pn.classList.add("sm"); return pn; });
     const left = el("div", { class: "mleft" }); ps.forEach((p, k) => left.append(poemHead(p), panels[k]));
+    if (x.p === "x" && L.rpoem.notes) { /* 課外古詩：附注釋，語譯按開才看 */
+      left.append(el("div", { class: "rnotes" }, L.rpoem.notes.map((n, i) => `<div><span class="ntk">${CIRC[i + 1]}</span><b>${n[0]}</b>：${n[1]}</div>`).join("")));
+      const d = el("details", { class: "txbio" }); d.innerHTML = `<summary>看語譯</summary><div class="txp">${L.rpoem.trans}</div>`; left.append(d); }
     const extra = el("div", { class: "pextra" }); left.append(extra);
     const level = lv => { if (lv < 1) return; panels.forEach(pn => (x.ln || []).forEach(i => { const r = pn.querySelector(`.prow[data-i="${i}"]`); if (r) { r.classList.add("hot"); markKey(r, x.key); } }));
       if (lv >= 2 && x.pic && !extra.childElementCount) { const pc = poemPic(x.pic, "small"); if (pc) extra.append(pc); } };
@@ -2322,7 +2325,7 @@ function readSlide(x, label) {
     const g = el("div", { class: "mgrid rgrid" }); g.append(left, right); g.reveal = q.reveal; return g;
   };
   const g = build(x, label); holder.append(g);
-  const s = slide("", el("div", { class: "rowh" }, `<span class="kicker">閱讀理解</span>`), holder); s.reveal = () => holder.firstChild.reveal && holder.firstChild.reveal(); return s;
+  const s = slide("", el("div", { class: "rowh" }, `<span class="kicker">${x.p === "x" ? "課外古詩閱讀" : "閱讀理解"}</span>`), holder); s.reveal = () => holder.firstChild.reveal && holder.firstChild.reveal(); return s;
 }
 /* 賞析：用「畫面 → 心情」組織圖讀懂課本賞析。投影按一󠇡下出現心情；學生從詞卡選（選錯一󠇡次，詩裡的句子󠇡亮起來；選錯兩次，出現課本的關鍵句） */
 function shangSlide(P) {

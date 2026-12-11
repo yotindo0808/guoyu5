@@ -1,7 +1,7 @@
 
 /* 版面構想：上方一列工具（課次、分頁、模式、注音、字級），下方一次只顯示一張卡片，用按鈕或左右鍵切換，盡量不必上下滑動 */
 /* 全站芫荽體：介面文字另存一份小字型；各課的芫荽體（--lf）與注音芫荽體（--zf）依課次子集，進入哪一課才載入 */
-@font-face { font-family: "IansuiUI"; src: url(fonts/ui.woff2?v=cd18bd5f) format("woff2"); font-display: block; }
+@font-face { font-family: "IansuiUI"; src: url(fonts/ui.woff2?v=1e6f1fec) format("woff2"); font-display: block; }
 :root {
   --bg: #f4f1ea;            /* 米白紙色 */
   --paper: #fffdf8;
@@ -1273,6 +1273,8 @@ html.proj .rime { background: #4a2a22; color: #ffb3a3; }
 .polyhint { margin-top: .8em; padding: .5em .8em; border-radius: 12px; background: #fff6dc; border: 2px solid var(--accent-2); display: grid; gap: .3em; }
 .polyhint b { display: inline-block; min-width: 4em; color: var(--accent); }
 html.proj .polyhint { background: #3a3320; }
+.rnotes { margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: var(--accent-soft); font-size: .92em; line-height: 1.6; }
+html.proj .rnotes { background: #234441; }
 
 
 .lockp{display:block;padding:14px 18px;border:2px dashed #c9b28a;border-radius:12px;background:#fffaf0;color:#6b5a3a;line-height:1.8}
