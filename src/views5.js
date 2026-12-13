@@ -676,19 +676,9 @@ const VIEWS = {
     ], { submit: true });
   },
   sheets() {
-    const s = card("學習單與生字講義", "", "紙本學習單從網站的練習延伸而來，題目順序與網站相同。");
-    const tb = el("table", { class: "t" });
-    tb.innerHTML = `<tr><th scope="col">學習單</th><th scope="col">對應的網站分頁</th><th scope="col">紙本上多做的部分</th></tr>
-      <tr><td>生字講義（B5）</td><td>生字</td><td>注音框、部首框、例句空格，帶回家複習</td></tr>
-      <tr><td>一、詞語理解與情境運用</td><td>詞語</td><td>詞義配對（16個詞分三組）</td></tr>
-      <tr><td>二、課文段落大意</td><td>課文</td><td>詞庫版、無詞庫版各一頁；延伸頁</td></tr>
-      <tr><td>三、字音字形</td><td>字音字形</td><td>無</td></tr>
-      <tr><td>四、造句練習</td><td>造句</td><td>書寫格線、自我檢查</td></tr>
-      <tr><td>五、句型練習</td><td>句型</td><td>書寫格線、自我檢查</td></tr>
-      <tr><td>教師版</td><td>各分頁「公布答案」</td><td>判斷原則、提示撤除建議</td></tr>`;
-    s.append(tb, tools(Object.assign(el("button", { type: "button", class: "btn solid" }, "下載生字講義（B5）"), { onclick: openPrint })));
+    const b = el("div"); tabB5(b);
     const t = card("老師後臺", "", "查看學生按「交給老師」送出的作答紀錄。"); t.append(tools(el("a", { class: "btn", href: "#teacher" }, "進入老師後臺")));
-    return { page: [s, t] };
+    return { page: [...b.childNodes, t] };
   }
 };
 

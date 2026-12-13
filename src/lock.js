@@ -153,18 +153,12 @@ async function tabMsg(body) {
   } catch (e) { list.innerHTML = ""; list.append(el("p", { class: "hint" }, apiErr(e))); }
 }
 
-/* 紙本學習單：以網站學習頁面簡化，標準層與基礎層各一份，老師審查後才產出 */
-tabB5 = function (body) {
-  const c = card("紙本學習單", "", "四年級的紙本學習單會依網站的學習頁面簡化，標準層和基礎層各做一份；內容審查通過後，會放在這裡下載。");
-  body.append(c);
-};
-
 /* 著作權說明（測試版） */
-const CR_LINE = "本站部分內容引用或改寫自康軒版《國語》四上、雄::gsyan 筆順練習及教育部辭典資料，著作權屬原權利人，僅供課堂教學使用。詳見「使用說明」。";
+const CR_LINE = "本站部分內容引用或改寫自康軒版《國語》五上、雄::gsyan 筆順練習及教育部辭典資料，著作權屬原權利人，僅供課堂教學使用。詳見「使用說明」。";
 function copyrightCard() {
   const c = el("section", { class: "card crcard" });
   c.innerHTML = '<h3>著作權說明</h3><ol>' +
-    '<li>課文引用自康軒文教事業《國小國語》第七冊（四年級上學期）；課文大意、段落大意、課文結構及部分題目、例句，依康軒備課資料整理或改寫。著作權屬康軒文教事業及原作者所有。</li>' +
+    '<li>課文引用自康軒文教事業《國小國語》第九冊（五年級上學期）；課文大意、段落大意、課文結構及部分題目、例句，依康軒備課資料整理或改寫。著作權屬康軒文教事業及原作者所有。</li>' +
     '<li>彩色生字圖取自「雄::gsyan」網站（顏國雄）的 HTML5 FUN 筆順練習，著作權屬原作者所有。網址：<a href="https://gsyan888.blogspot.com/p/stroke.html" target="_blank" rel="noopener">gsyan888.blogspot.com/p/stroke.html</a></li>' +
     '<li>詞語解釋、字音、部首參考教育部《國語辭典簡編本》《國語小字典》等辭典資料。</li>' +
     '<li>背景知識卡插畫、選項圖片與部分例句為本站自製。</li>' +

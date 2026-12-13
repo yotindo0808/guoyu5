@@ -1919,19 +1919,9 @@ const VIEWS = {
     ], { submit: true });
   },
   sheets() {
-    const s = card("學習單與生字講義", "", "紙本學習單從網站的練習延伸而來，題目順序與網站相同。");
-    const tb = el("table", { class: "t" });
-    tb.innerHTML = `<tr><th scope="col">學習單</th><th scope="col">對應的網站分頁</th><th scope="col">紙本上多做的部分</th></tr>
-      <tr><td>生字講義（B5）</td><td>生字</td><td>注音框、部首框、例句空󠇡格，帶回家複習</td></tr>
-      <tr><td>一、詞語理解與情境運用</td><td>詞語</td><td>詞義配對（16個詞分三組）</td></tr>
-      <tr><td>二、課文段落大意</td><td>課文</td><td>詞庫版、無詞庫版各一󠇡頁；延伸頁</td></tr>
-      <tr><td>三、字音字形</td><td>字音字形</td><td>無</td></tr>
-      <tr><td>四、造句練習</td><td>造句</td><td>書寫格線、自我檢查</td></tr>
-      <tr><td>五、句型練習</td><td>句型</td><td>書寫格線、自我檢查</td></tr>
-      <tr><td>教師版</td><td>各分頁「公布答案」</td><td>判斷原則、提示撤除建議</td></tr>`;
-    s.append(tb, tools(Object.assign(el("button", { type: "button", class: "btn solid" }, "下載生字講義（B5）"), { onclick: openPrint })));
+    const b = el("div"); tabB5(b);
     const t = card("老師後臺", "", "查看學生按「交給老師」送出的作答紀錄。"); t.append(tools(el("a", { class: "btn", href: "#teacher" }, "進入老師後臺")));
-    return { page: [s, t] };
+    return { page: [...b.childNodes, t] };
   }
 };
 
@@ -2852,7 +2842,7 @@ function drawLogin(m) {
 <tr><td>課文全文、彩色生字圖</td><td>需課文密碼</td><td>需課文密碼</td></tr>
 <tr><td>學生練習示範（用大螢幕示範學生怎麼作答）</td><td>✓</td><td>✓</td></tr>
 <tr><td>下載生字講義（本頁下方「紙本學習單」）</td><td>需課文密碼</td><td>需課文密碼</td></tr>
-<tr><td>下載其他紙本學習單（詞語、字音字形、句型）</td><td>✓</td><td>✓</td></tr>
+<tr><td>下載其他紙本學習單（字音字形、句型）</td><td>✓</td><td>✓</td></tr>
 <tr><td>學生連結與 QR code（學生平板只看到學生練習）</td><td>—</td><td>✓</td></tr>
 <tr><td>收到學生的作答結果，看每一󠇢題答對情形、下載成 Excel</td><td>—</td><td>✓</td></tr>
 <tr><td>設定每位學生能用口說、寫字或打字作答</td><td>—</td><td>✓</td></tr>
@@ -3189,11 +3179,44 @@ function tabLink(body) {
     el("p", { class: "hint" }, `請不󠇡要用老師自己的電腦打開學生連結，否則這台也會被鎖成學生模式。如果發生了，用老師連結打開就能恢復：${teacherURL()}`));
   body.append(c);
 }
+/* 紙本學習單：檔案放在 sheets/<課>/，不需要課文密碼（生字講義除外） */
+const SHEET_LESSONS = [["7", "第七課", "為生命找出口"], ["8", "第八課", "最勇敢的女孩"], ["9", "第九課", "在挫折中成長"], ["10", "第十課", "山中寄情"], ["11", "第十一課", "與達駭黑熊走入山林"], ["12", "第十二課", "荒島上的國王"]];
+const SHEETS = {
+  "7": { zx: { pdf: "sheets/7/zx.pdf", doc: "sheets/7/zx.docx", tWip: true }, zxp: { pdf: "sheets/7/zxp.pdf", doc: "sheets/7/zxp.docx", tWip: true } },
+  "8": { zx: { pdf: "sheets/8/zx.pdf", doc: "sheets/8/zx.docx", tWip: true } },
+  "9": { zx: { pdf: "sheets/9/zx.pdf", doc: "sheets/9/zx.docx", tWip: true } },
+  "10": { zx: { pdf: "sheets/10/zx.pdf", doc: "sheets/10/zx.docx", tWip: true },
+          jx: { pdf: "sheets/10/jx.pdf", tpdf: "sheets/10/jx_teacher.pdf", doc: "sheets/10/jx.pptx", tdoc: "sheets/10/jx_teacher.pptx" } },
+  "11": { zx: { pdf: "sheets/11/zx.pdf", doc: "sheets/11/zx.docx", tWip: true } },
+  "12": { zx: { pdf: "sheets/12/zx.pdf", doc: "sheets/12/zx.docx", tWip: true } }
+};
 function tabB5(body) {
-  const c = card("生字講義（B5）", "", "每課全部生字的講義，學生帶回家複習、上課當講義用。可以選注音框要空󠇡白或顯示。");
-  const sel = el("select", { class: "tsel" }); LIST.filter(([id]) => LESSONS[id]).forEach(([id, n]) => sel.append(el("option", { value: id }, n))); sel.value = LESSONS[cur.lesson] ? cur.lesson : sel.value;
-  const go = el("button", { type: "button", class: "btn solid" }, "下載生字講義"); go.onclick = () => { L = LESSONS[sel.value]; openPrint(); };
-  c.append(tools(sel, go)); body.append(c);
+  const c = card("紙本學習單", "", "");
+  c.append(el("p", { class: "hint" }, "🔒 生字講義有彩色生字圖，需要課文密碼。其他學習單不需要密碼：PDF 可以直接列印，Word／PowerPoint 可以自己修改。"));
+  const built = new Set(LIST.map(x => x[0]));
+  const sel = el("select", { class: "tsel", "aria-label": "選擇課次" });
+  SHEET_LESSONS.forEach(([id, no, t]) => sel.append(el("option", { value: id }, `${no}　${t}`)));
+  sel.value = SHEET_LESSONS.some(x => x[0] === cur.lesson) ? cur.lesson : "10";
+  const wrap = el("div", { class: "tscroll" });
+  const link = (f, label, name) => f ? `<a class="btn shb" href="${f}" download="${name}">${label}</a>` : "";
+  const ext = f => f ? f.slice(f.lastIndexOf(".")) : "";
+  const draw = () => {
+    const id = sel.value, no = (SHEET_LESSONS.find(x => x[0] === id) || ["", ""])[1], S = SHEETS[id] || {};
+    const row = (n, paper, stu, tch, edit) => `<tr><td>${n}</td><td>${paper}</td><td>${stu}</td><td>${tch}</td><td>${edit}</td></tr>`;
+    const wip = '<span class="hint">製作中</span>';
+    const one = (k, n, paper) => { const x = S[k]; if (!x) return row(n, paper, wip, "—", "—");
+      return row(n, paper, link(x.pdf, "PDF", `${no}_${n}.pdf`),
+        x.tpdf ? link(x.tpdf, "PDF", `${no}_${n}_教師版.pdf`) : (x.tWip ? wip : "—"),
+        [link(x.doc, x.doc && x.doc.endsWith(".pptx") ? "PowerPoint" : "Word", `${no}_${n}${ext(x.doc)}`),
+         link(x.tdoc, x.tdoc && x.tdoc.endsWith(".pptx") ? "教師版 PowerPoint" : "教師版 Word", `${no}_${n}_教師版${ext(x.tdoc)}`)].filter(Boolean).join(" ") || "—"); };
+    wrap.innerHTML = `<table class="ttable"><thead><tr><th>學習單</th><th>紙張</th><th>學生版</th><th>教師版</th><th>可編輯檔</th></tr></thead><tbody>
+      ${built.has(id) ? '<tr><td>🔒 生字講義</td><td>B5</td><td><button type="button" class="btn solid shb" id="b5go">下載</button></td><td>—</td><td>—</td></tr>' : '<tr><td>🔒 生字講義</td><td>B5</td><td><span class="hint">網站做好這一󠇡課後提供</span></td><td>—</td><td>—</td></tr>'}
+      ${one("zx", "字音字形學習單（上課用）", "B5")}${S.zxp ? one("zxp", "字音字形綜合練習", "B5") : ""}${one("jx", "句型練習單（直書）", "B5")}</tbody></table>`;
+    const bg = wrap.querySelector("#b5go");
+    if (bg) bg.onclick = async () => { bg.disabled = true; try { L = await ensureLesson(sel.value); openPrint(); } catch (e) { toast("這一󠇡課載入失敗，請重󠇡新整理再試"); } finally { bg.disabled = false; } };
+  };
+  sel.onchange = draw; draw();
+  c.append(tools(sel), wrap); body.append(c);
 }
 function tabAcct(body) {
   const c = card("更改密碼", "", "改密碼後，舊的紀錄仍然看得󠇡到。新密碼至少 8 個字，請自己記好。");
@@ -3742,18 +3765,12 @@ async function tabMsg(body) {
   } catch (e) { list.innerHTML = ""; list.append(el("p", { class: "hint" }, apiErr(e))); }
 }
 
-/* 紙本學習單：以網站學習頁面簡化，標準層與基礎層各一份，老師審查後才產出 */
-tabB5 = function (body) {
-  const c = card("紙本學習單", "", "四年級的紙本學習單會依網站的學習頁面簡化，標準層和基礎層各做一份；內容審查通過後，會放在這裡下載。");
-  body.append(c);
-};
-
 /* 著作權說明（測試版） */
-const CR_LINE = "本站部分內容引用或改寫自康軒版《國語》四上、雄::gsyan 筆順練習及教育部辭典資料，著作權屬原權利人，僅供課堂教學使用。詳見「使用說明」。";
+const CR_LINE = "本站部分內容引用或改寫自康軒版《國語》五上、雄::gsyan 筆順練習及教育部辭典資料，著作權屬原權利人，僅供課堂教學使用。詳見「使用說明」。";
 function copyrightCard() {
   const c = el("section", { class: "card crcard" });
   c.innerHTML = '<h3>著作權說明</h3><ol>' +
-    '<li>課文引用自康軒文教事業《國小國語》第七冊（四年級上學期）；課文大意、段落大意、課文結構及部分題目、例句，依康軒備課資料整理或改寫。著作權屬康軒文教事業及原作者所有。</li>' +
+    '<li>課文引用自康軒文教事業《國小國語》第九冊（五年級上學期）；課文大意、段落大意、課文結構及部分題目、例句，依康軒備課資料整理或改寫。著作權屬康軒文教事業及原作者所有。</li>' +
     '<li>彩色生字圖取自「雄::gsyan」網站（顏國雄）的 HTML5 FUN 筆順練習，著作權屬原作者所有。網址：<a href="https://gsyan888.blogspot.com/p/stroke.html" target="_blank" rel="noopener">gsyan888.blogspot.com/p/stroke.html</a></li>' +
     '<li>詞語解釋、字音、部首參考教育部《國語辭典簡編本》《國語小字典》等辭典資料。</li>' +
     '<li>背景知識卡插畫、選項圖片與部分例句為本站自製。</li>' +
