@@ -1251,8 +1251,14 @@ function zbHTML(rd, show) {
   if (tone) h += `<i class="tn" style="grid-row:${Math.max(1, row - 1)}">${tone}</i>`;
   return `<span class="zb${show ? " on" : ""}" style="grid-template-rows:repeat(${Math.max(row - 1, 1)},.62em)">${show ? h : ""}</span>`;
 }
-function handoutHTML(o) {
-  const fonts = (document.querySelector("style").textContent.match(/@font-face\s*{[^}]*}/g) || []).filter(f => f.includes('"Kai"')).join("\n");
+/* 講義檔要能單獨開啟：把這一課講義用的標楷字型（h.woff2，建置時收進講義用到的字）直接嵌進檔案 */
+async function handoutFont(id) {
+  const meta = LIST_META.find(x => x.id === id) || {};
+  const blob = await (await fetch(`${LBASE}${id}/h.woff2?v=${meta.v || ""}`)).blob();
+  const url = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(blob); });
+  return `@font-face { font-family: "Kai"; src: url(${url}) format("woff2"); }`;
+}
+function handoutHTML(o, fonts = "") {
   const lesson = plainText(L.no) + "　" + plainText(L.title);
   const cardsH = L.cards.map((c, i) => {
     const words = c.words.map(w => `<span class="wc">${w.zy.map(x => `<b>${x.c}</b>${zbHTML(x.z, o.zy)}`).join("")}</span>`).join("");
@@ -1292,7 +1298,9 @@ h1 small { font-size: 10.5pt; font-weight: 400; }
 }
 window.makeHandout = handoutHTML;
 function openPrint() {
-  const box = $("#rbox");
+  /* 講義要印彩色生字圖，沒解鎖時先請老師輸入課文密碼，解鎖後再打開 */
+  if (typeof UNLOCKED !== "undefined" && !UNLOCKED) { askPw("生字講義有彩色生字圖，請先輸入課文密碼。", openPrint); return; }
+  const box = $("#rbox"); box.className = "box";
   box.innerHTML = `<h2 id="rtitle" style="margin:0 0 8px;color:var(--accent)">${plainText(L.no)}　生字講義（B5）</h2>
     <p>本課 ${L.cards.length} 個生字，例句以 18 級字印出，空格至少留四個字寬。上課時當講義用，例句的空格可以直接寫。</p>
     <fieldset style="border:1px solid var(--line);border-radius:8px"><legend>注音框</legend>
@@ -1305,7 +1313,11 @@ function openPrint() {
   const go = el("button", { type: "button", class: "btn solid" }, "下載講義檔");
   go.onclick = async () => {
     const o = { zy: box.querySelector('input[name=hz]:checked').value === "1", rad: box.querySelector('input[name=hr]:checked').value === "1" };
-    const html = handoutHTML(o);
+    go.disabled = true; msg.textContent = "講義製作中……";
+    let html;
+    try { html = handoutHTML(o, await handoutFont(L.id)); }
+    catch (e) { msg.textContent = "講義製作失敗，請重新整理網頁再試一次。"; go.disabled = false; return; }
+    go.disabled = false;
     const fn = `${plainText(L.no)}_生字講義.html`; const blob = new Blob([html], { type: "text/html" });
     if (!window.claude) {
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; document.body.append(a); a.click(); a.remove();

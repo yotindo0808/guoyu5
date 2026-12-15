@@ -143,7 +143,15 @@ def build_lesson(lid, key):
     a = subset_font(IANSUI, chars_all, os.path.join(out, "l.woff2"))
     b = subset_font(BPMF, chars_all, os.path.join(out, "z.woff2"), keep_ivs=True)
     kchars = {c["c"] for c in L["cards"]} | {r["g"] for c in L["cards"] for r in c.get("ropts", [])} | {c.get("radb", "") for c in L["cards"]} | set("".join(L.get("kai", "")))
+    # 生字講義（老師下載的 B5 講義）整份用標楷：造詞、例句、課名、注音
+    hand = [L.get("no", ""), L.get("title", ""), "生字講義｜姓名：＿部，。、！？；：「」『』（）…—", "".join(chr(x) for x in range(0x3105, 0x312A)), "ˊˇˋ˙"]
+    for c in L["cards"]:
+        hand += [x.get("c", "") for w in c.get("words", []) for x in w.get("zy", [])]
+        hand += [p for x in c.get("sents", []) for p in x.get("parts", []) if isinstance(p, str)]
+        hand += ["".join(x.get("ans", [])) for x in c.get("sents", [])]
     subset_font(KAI, {c for c in "".join(kchars) if ord(c) > 0x7F}, os.path.join(out, "k.woff2"))
+    hchars = kchars | set(re.sub(r"<[^>]+>", "", "".join(hand)))   # 講義字型另存 h.woff2，只在下載講義時載入
+    subset_font(KAI, {c for c in "".join(hchars) if ord(c) > 0x7F}, os.path.join(out, "h.woff2"))
     v = hashlib.sha1((data + json.dumps(paras, ensure_ascii=False) + "".join(art.values())).encode()).hexdigest()[:8]
     print(f"第{lid}課：data {len(data)//1024}KB、芫荽 {a//1024}KB、注音芫荽 {b//1024}KB、字數 {len(chars_all)}")
     return {"id": lid, "no": L["no"], "title": L["title"], "v": v}
