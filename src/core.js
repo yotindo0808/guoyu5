@@ -2233,8 +2233,9 @@ function renderTabs(none) {
   TABS.forEach(([id, name, tip]) => {
     if (!tabAllowed(id)) return;
     const L0 = LESSONS[cur.lesson]; const notyet = L0 && L0.ready && !L0.ready.includes(id);
+    if (L0 && L0.final && notyet) return;   /* 期末複習只有一個分頁 */
     const locked = tm && !tabOpen(cur.lesson, id), star = today.some(x => x.lesson === cur.lesson && x.tab === id);
-    const a = el("a", { href: `#l${cur.lesson}-${id}`, title: notyet ? "製作中" : locked ? "老師還沒開放" : tip, class: notyet ? "notyet" : locked ? "locked" : (star ? "today" : "") }, (locked ? "🔒" : star ? "★" : "") + name);
+    const a = el("a", { href: `#l${cur.lesson}-${id}`, title: notyet ? "製作中" : locked ? "老師還沒開放" : tip, class: notyet ? "notyet" : locked ? "locked" : (star ? "today" : "") }, (locked ? "🔒" : star ? "★" : "") + (L0 && L0.final ? "國字注音闖關" : name));
     if (!none && id === cur.tab) a.setAttribute("aria-current", "page"); t.append(a);
   });
   fitTabs();
@@ -2255,6 +2256,7 @@ function render() {
   }
   if (!tabAllowed(cur.tab)) { location.replace(`#l${cur.lesson}-text`); return; }
   useLessonFont(cur.lesson);
+  if (L.final && cur.tab !== "review") { location.replace(`#l${cur.lesson}-review`); return; }
   if (L.ready && !L.ready.includes(cur.tab)) { /* 這一課只做好部分分頁 */
     m.className = "scrollpage"; const k = card(`${plainText(L.no)}的「${(TABS.find(t => t[0] === cur.tab) || [, ""])[1]}」製作中`, "", "目前可以使用：" + L.ready.map(t => (TABS.find(x => x[0] === t) || [, t])[1]).join("、") + "。");
     const go = el("button", { type: "button", class: "btn solid" }, `到「${(TABS.find(t => t[0] === L.ready[0]) || [, ""])[1]}」`); go.onclick = () => { location.hash = `l${cur.lesson}-${L.ready[0]}`; }; k.append(tools(go)); m.append(k); return; }

@@ -26,7 +26,7 @@ BPMF = os.path.join(FONTS, "BpmfIansui_400Regular.ttf")
 KAI = os.path.join(FONTS, "ZihiKaiStd.ttf")   # 字咍標楷（ButTaiwan/bpmfvs srcfonts），範字、部首、多音字大字用
 DIST = ROOT   # GitHub Pages 直接從儲存庫根目錄發布
 OUT = os.path.join(DIST, "t") if TEST else DIST
-ORDER = ["7", "8", "9", "m3", "10", "11", "12", "m4", "r2"]
+ORDER = ["7", "8", "9", "m3", "10", "11", "12", "m4", "r2", "fx"]
 LESSON_IDS = [x for x in ORDER if os.path.exists(os.path.join(ROOT, "lessons_src", x, "lesson.py"))]
 IVSR = re.compile("[\U000E0100-\U000E01EF]")
 
@@ -50,6 +50,7 @@ def is_zhuyin(s): return bool(s) and all(c in "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏ
 # 六年級資料格式：t、w、pw、c、ans 是比對用的純文字，h、wh、pwh 等才是顯示用（加讀音）
 SKIP_KEYS = {"e", "img", "pic", "pics", "imgs", "cz", "z", "d", "type", "seg", "st", "id", "t", "w", "pw", "c", "ans", "g", "n", "rad", "radb", "src", "psrc", "kind", "r", "no", "ready", "art", "group", "clue", "doAns", "whyAns", "zi", "key", "moodKey"}
 def annotate(x, rules, key=None):
+    if key == "final": return x   # 期末複習的題目要考注音，詞語不加讀音（畫面用不標注音的字型）
     if isinstance(x, str):
         if key in SKIP_KEYS or ID_RE.match(x) or is_zhuyin(x): return x
         return zy.apply(x, rules)
@@ -166,7 +167,7 @@ def main():
     # 網站外框
     S = os.path.join(ROOT, "src")
     core = open(os.path.join(S, "core.js"), encoding="utf-8").read()
-    views = open(os.path.join(S, "views5.js"), encoding="utf-8").read() + "\n" + open(os.path.join(S, "poem5.js"), encoding="utf-8").read()
+    views = open(os.path.join(S, "views5.js"), encoding="utf-8").read() + "\n" + open(os.path.join(S, "poem5.js"), encoding="utf-8").read() + "\n" + open(os.path.join(S, "final5.js"), encoding="utf-8").read()
     UI = load_py(os.path.join(ROOT, "tools", "zyrules_ui.py"), "zyui").RULES
     core = zy.apply(core, UI); views = zy.apply(views, UI)   # 介面文字也照注音規則標讀音
     head = f'const SEAL = {json.dumps(LOCK)}; const TESTBUILD = {"true" if TEST else "false"};\n'

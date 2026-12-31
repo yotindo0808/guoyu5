@@ -589,6 +589,7 @@ const VIEWS = {
     ], { submit: true });
   },
   review() {
+    if (L.final) return finalView();
     const R = L.review; if (!R) return { page: [card("這一課還沒有綜合練習", "", "")] };
     const pickLine = (pre, post, opts, ans, len, label, cls) => {
       const r = pickRow(opts, ans, label, cls || "ab");
