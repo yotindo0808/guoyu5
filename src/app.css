@@ -1306,5 +1306,10 @@ html.proj .rnotes { background: #234441; }
 .fxbig { font-size: 2em; color: #e0a200; letter-spacing: .05em; word-break: break-all; margin: 6px 0 10px; }
 .fxmiss { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 8px 0 14px; }
 .fxm { border: 2px solid var(--no-bg); background: #fff; border-radius: 12px; padding: 6px 12px; display: flex; flex-direction: column; }
-.fxm .pl { font-size: 1.5em; } .fxm b { color: var(--no); } .fxmz { color: var(--accent); } .fxm small { color: #7a8582; }
+.fxm .pl { font-size: 1.2em; } .fxm b { color: var(--no); } .fxmz { color: var(--accent); } .fxm small { color: #7a8582; }
 html.proj .fxword { font-size: 5.2em; }
+.fxword.sent { font-size: 2.2em; letter-spacing: .04em; justify-content: flex-start; line-height: 1.9; padding-top: 30px; }
+html.proj .fxword.sent { font-size: 2.6em; }
+.fxword.sent u.tgt { text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.fxmiss { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.fxword.sent .fxbox { width: 1.45em; height: 1.2em; } .fxword.sent .fxbox .zb { font-size: .62em; }
