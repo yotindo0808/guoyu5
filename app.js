@@ -2397,10 +2397,12 @@ function fxStop() { if (FX_T) { clearInterval(FX_T); FX_T = null; } }
 window.addEventListener("hashchange", fxStop);
 const FX = { set: null };
 function fxShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function fxWord(w, mode) {
-  /* 寫國字：要考的字換成注音空󠇡格；選注音：要考的字畫底線，整個詞都不標注音 */
-  return [...w.w].map((c, k) => k !== w.k ? `<span>${c}</span>` : mode === "write" ? `<span class="fxbox">${zbHTML(w.z, true)}</span>` : `<u class="tgt">${c}</u>`).join("");
+function fxWord(q) {
+  /* 寫國字：要考的字換成注音空󠇡格；選注音：要考的字畫底線，整句都不標注音 */
+  /* 疊字（例：奄奄、圈圈）寫國字時每個󠇡都換成格子󠇡，才不󠇡會露出答案 */
+  return [...q.s].map((c, k) => q.kind === "char" && c === q.c ? `<span class="fxbox">${zbHTML(q.z, true)}</span>` : k !== q.k ? `<span>${c}</span>` : `<u class="tgt">${c}</u>`).join("");
 }
+function fxShow(q) { return [...q.s].map((c, k) => k === q.k ? `<b>${c}</b>` : c).join(""); }
 function finalView() {
   fxStop();
   const F = L.final; const box = el("div", { class: "fx" });
@@ -2410,7 +2412,7 @@ function finalView() {
   /* 開始畫面：選範圍、題型、題數、限時 */
   function setup() {
     fxStop(); box.innerHTML = "";
-    const c = card("期末複習：國字注音闖關", "", "第七課到第十二課的生字，每一󠇢題都換成沒看過的組合。先選好範圍和題型，再開始闖關。答錯或時間到的字，最後會再出一󠇡次。");
+    const c = card("期末複習：國字注音闖關", "", "題目來自康軒期末考範圍題本（第七課到第十二課的國字注音題），不󠇡是課本的句子󠇡。先選好範圍和題型，再開始闖關。答錯或時間到的字，最後會再出一󠇡次。");
     const chips = (label, list, isOn, onTap) => {
       const row = el("div", { class: "fxrow" }); row.append(el("div", { class: "fxlab" }, label));
       const g = el("div", { class: "fxchips" });
@@ -2421,9 +2423,9 @@ function finalView() {
       chips("範圍", F.lessons, v => st.ls.includes(v), v => { st.ls = st.ls.includes(v) ? st.ls.filter(x => x !== v) : [...st.ls, v]; if (!st.ls.length) st.ls = [v]; }),
       chips("題型", [["write", "看注音寫國字"], ["pick", "看國字選注音"], ["mix", "兩種混合"]], v => st.mode === v, v => { st.mode = v; }),
       chips("題數", [[10, "10 題"], [20, "20 題"], [30, "30 題"]], v => st.n === v, v => { st.n = v; }),
-      chips("限時", [[true, "限時（寫國字 45 秒、選注音 15 秒）"], [false, "不󠇡限時"]], v => st.timed === v, v => { st.timed = v; }));
-    const pool = F.items.filter(it => st.ls.includes(it.l));
-    c.append(el("p", { class: "hint" }, `目前範圍有 ${pool.length} 個生字。`));
+      chips("限時", [[true, "限時（寫國字 45 秒、選注音 15～20 秒）"], [false, "不󠇡限時"]], v => st.timed === v, v => { st.timed = v; }));
+    const pool = F.items.filter(it => st.ls.includes(it.l) && (st.mode === "mix" || (st.mode === "write") === (it.kind === "char")));
+    c.append(el("p", { class: "hint" }, `目前範圍有 ${pool.length} 題。`));
     const go = el("button", { type: "button", class: "btn solid big" }, "開始闖關"); go.onclick = () => play(pool);
     c.append(tools(go)); box.append(c);
     if (F.sheets && F.sheets.length) {
@@ -2436,11 +2438,8 @@ function finalView() {
 
   /* 闖關：一󠇡次一󠇢題 */
   function play(pool, retryOf) {
-    const picked = retryOf || fxShuffle(pool).slice(0, Math.min(st.n, pool.length)).map(it => {
-      const w = it.ws[Math.floor(Math.random() * it.ws.length)];
-      const mode = st.mode === "mix" ? (Math.random() < .5 ? "write" : "pick") : st.mode;
-      return { it, w, mode };
-    });
+    /* 同一󠇡個󠇡字不󠇡重󠇡複出現 */
+    const seen = new Set(); const picked = retryOf || fxShuffle(pool).filter(it => !seen.has(it.c) && seen.add(it.c)).slice(0, Math.min(st.n, pool.length));
     const queue = picked.slice(); const total = queue.length; const again = []; const missed = []; let stars = 0, done = 0, firstTry = 0;
     function next() {
       fxStop(); box.innerHTML = "";
@@ -2448,31 +2447,31 @@ function finalView() {
       if (!queue.length) return finish();
       const q = queue.shift(); const isRetry = !!q.retry;
       const head = el("div", { class: "fxhead" });
-      head.append(el("span", { class: "fxno" }, isRetry ? "再試一󠇡次" : `第 ${done + 1} 題／共 ${total} 題`), el("span", { class: "fxstar" }, `★ ${stars}`), el("span", { class: "fxles" }, lname(q.it.l)));
+      head.append(el("span", { class: "fxno" }, isRetry ? "再試一󠇡次" : `第 ${done + 1} 題／共 ${total} 題`), el("span", { class: "fxstar" }, `★ ${stars}`), el("span", { class: "fxles" }, lname(q.l)));
       const bar = el("div", { class: "fxbar" }); const fill = el("div", { class: "fxfill" }); bar.append(fill);
       const res = el("div", { class: "fxres", "aria-live": "polite" });
       const nextBtn = el("button", { type: "button", class: "btn solid", hidden: "" }, "下一󠇢題"); nextBtn.onclick = next;
       let over = false, wrong = 0;
       const end = (ok, val) => {
         if (over) return; over = true; fxStop();
-        if (!proj()) logAns(qid(`期末｜${q.mode === "write" ? "寫國字" : "選注音"}：${q.w.w}（${q.it.c}）`), ok, val || "");
+        if (!proj()) logAns(qid(`期末｜${q.kind === "char" ? "寫國字" : "選注音"}：${plainText(q.s)}（${q.c}）`), ok, val || "");
         if (!isRetry) done++;
-        if (ok) { stars++; if (!isRetry) firstTry++; res.innerHTML = `<span class="okmsg">√ 答對了！</span>　${q.w.w}的「${q.it.c}」讀${q.w.z}`; }
+        if (ok) { stars++; if (!isRetry) firstTry++; res.innerHTML = `<span class="okmsg">√ 答對了！</span>　「${q.c}」讀${q.z}`; }
         else {
-          res.innerHTML = `<span class="nomsg">${val === "⏰" ? "時間到。" : "還不󠇡對。"}</span>　答案：${q.w.w}的「<b>${q.it.c}</b>」讀<b>${q.w.z}</b>`;
+          res.innerHTML = `<span class="nomsg">${val === "⏰" ? "時間到。" : "還不󠇡對。"}</span>　答案：「<b>${q.c}</b>」讀<b>${q.z}</b>`;
           if (!isRetry) { again.push({ ...q, retry: true }); missed.push(q); }
         }
-        word.innerHTML = [...q.w.w].map((c, k) => k === q.w.k ? `<b class="fxans">${c}</b>` : c).join("") + `<span class="fxzshow">${q.w.z}</span>`;
+        word.innerHTML = [...q.s].map((c, k) => k === q.k ? `<b class="fxans">${c}</b><span class="fxzshow">${q.z}</span>` : q.kind === "char" && c === q.c ? `<b class="fxans">${c}</b>` : c).join("");
         nextBtn.hidden = false; head.querySelector(".fxstar").textContent = `★ ${stars}`;
         if (ok) setTimeout(() => { if (box.contains(nextBtn) && !nextBtn.hidden) nextBtn.focus(); }, 50);
       };
-      const word = el("div", { class: "fxword pl" }, fxWord(q.w, q.mode));
+      const word = el("div", { class: "fxword pl" + (q.t === "w" ? "" : " sent") }, fxWord(q));
       let ans;
-      if (q.mode === "write") {
+      if (q.kind === "char") {
         const stem = el("div", { class: "stem" }, "看注音，在格子󠇡裡寫出國字。寫完按下面出現的字。");
         const pad = handwritePad(c => {
           if (over) return;
-          if (c === q.it.c) end(true, c);
+          if (c === q.c) end(true, c);
           else if (++wrong >= 2) end(false, c);
           else { res.innerHTML = `<span class="nomsg">「${c}」不󠇡對，</span>再想想看，還有一󠇡次機會。`; pad.reset(); }
         });
@@ -2480,13 +2479,13 @@ function finalView() {
       } else {
         const stem = el("div", { class: "stem" }, "畫底線的字，注音是哪一󠇡個󠇡？");
         const g = el("div", { class: "fxopts" });
-        q.w.opts.forEach((o, k) => { const b = el("button", { type: "button", class: "fxopt" }, o); b.onclick = () => { if (over) return; const ok = k === q.w.ans; b.classList.add(ok ? "ok" : "no"); if (!ok) g.children[q.w.ans].classList.add("ok"); end(ok, o); }; g.append(b); });
+        q.opts.forEach((o, k) => { const b = el("button", { type: "button", class: "fxopt" }, o); b.onclick = () => { if (over) return; const ok = k === q.ans; b.classList.add(ok ? "ok" : "no"); if (!ok) g.children[q.ans].classList.add("ok"); end(ok, o); }; g.append(b); });
         ans = [stem, g];
       }
-      const left = [word, el("div", { class: "hint" }, q.mode === "write" ? "格子󠇡裡的注音，就是要寫的字" : "")];
+      const left = [word, el("div", { class: "hint" }, q.kind === "char" ? "格子󠇡裡的注音，就是要寫的字" : "")];
       box.append(head, st.timed && !isRetry ? bar : "", splitBox(left, [...ans, res, tools(nextBtn)]));
       if (st.timed && !isRetry) {
-        const lim = q.mode === "write" ? 45 : 15; const t0 = Date.now();
+        const lim = q.kind === "char" ? 45 : (q.t === "w" ? 15 : 20); const t0 = Date.now();
         FX_T = setInterval(() => { const r = 1 - (Date.now() - t0) / 1000 / lim; fill.style.width = Math.max(0, r * 100) + "%"; fill.classList.toggle("low", r < .3); if (r <= 0) end(false, "⏰"); }, 200);
       }
     }
@@ -2497,7 +2496,7 @@ function finalView() {
       c.append(el("div", { class: "fxbig" }, "★".repeat(Math.min(stars, 30)) || "☆"));
       if (missed.length) {
         const t = el("div", { class: "fxmiss" });
-        missed.forEach(q => t.append(el("div", { class: "fxm" }, `<span class="pl">${[...q.w.w].map((c, k) => k === q.w.k ? `<b>${c}</b>` : c).join("")}</span><span class="fxmz">${q.it.c}：${q.w.z}</span><small>${lname(q.it.l)}</small>`)));
+        missed.forEach(q => t.append(el("div", { class: "fxm" }, `<span class="pl">${fxShow(q)}</span><span class="fxmz">${q.c}：${q.z}</span><small>${lname(q.l)}</small>`)));
         c.append(t);
       }
       const re = el("button", { type: "button", class: "btn solid" }, "錯的字再練一󠇡次"); re.onclick = () => play(pool, fxShuffle(missed).map(q => ({ ...q })));
